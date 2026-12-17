@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bite-buddy",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-12-01",
+  "assets": {
+    "directory": "./pwa",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BITE_ROOM",
+        "class_name": "BiteBuddyRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["BiteBuddyRoom"]
+    }
+  ]
+}
