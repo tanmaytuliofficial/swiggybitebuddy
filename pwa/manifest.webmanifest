@@ -1,0 +1,18 @@
+{
+  "name": "BITE BUDDY",
+  "short_name": "Bite Buddy",
+  "description": "Good food. Better company. Campus-based food companion discovery for verified students.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFF9F2",
+  "theme_color": "#FC8019",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

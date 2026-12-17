@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FC8019"/>
+      <stop offset="100%" stop-color="#E06807"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#g)"/>
+  <!-- Dining pin + cloche/plate geometric emblem -->
+  <path d="M64 24 C44 24 30 39 30 57 C30 80 64 106 64 106 C64 106 98 80 98 57 C98 39 84 24 64 24 Z" fill="none" stroke="#FFFFFF" stroke-width="8.5" stroke-linejoin="round"/>
+  <path d="M47 59 C47 49 54.5 42 64 42 C73.5 42 81 49 81 59 Z" fill="#FFFFFF"/>
+  <rect x="44" y="63" width="40" height="5.5" rx="2.75" fill="#FFFFFF"/>
+</svg>

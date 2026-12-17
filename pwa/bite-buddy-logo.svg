@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 145" fill="none">
+  <!-- Mascot Character -->
+  <!-- Motion lines left -->
+  <path d="M22 66 L36 72 M18 82 L33 83" stroke="#FC8019" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Orange Hoodie/Shoulders -->
+  <path d="M48 118 C48 96 68 88 90 88 C112 88 132 96 132 118 L126 128 L54 128 Z" fill="#FC8019" stroke="#14213D" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Head -->
+  <circle cx="90" cy="68" r="32" fill="#FFFFFF" stroke="#14213D" stroke-width="3.5"/>
+
+  <!-- Orange Cap -->
+  <path d="M56 54 C56 30 74 20 92 20 C111 20 124 33 125 52 Z" fill="#FC8019" stroke="#14213D" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Cap Brim -->
+  <path d="M74 49 C96 42 126 44 139 54 C128 60 105 58 74 52 Z" fill="#FC8019" stroke="#14213D" stroke-width="3.2" stroke-linejoin="round"/>
+  <!-- Mini Swiggy Pin on Cap -->
+  <path d="M90 26 C85.5 26 82 29.5 82 34 C82 39 90 45 90 45 C90 45 98 39 98 34 C98 29.5 94.5 26 90 26 Z" fill="#FFFFFF"/>
+  <circle cx="90" cy="34" r="2.6" fill="#FC8019"/>
+
+  <!-- Happy Eyes -->
+  <path d="M71 67 C73 61 81 61 83 67" stroke="#14213D" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M97 67 C99 61 107 61 109 67" stroke="#14213D" stroke-width="3.8" stroke-linecap="round"/>
+
+  <!-- Smile + Tongue -->
+  <path d="M78 76 C84 82 96 82 102 76" stroke="#14213D" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M92 78 C98 76 101 82 96 86 C92 88 89 83 92 78 Z" fill="#E5484D" stroke="#14213D" stroke-width="2.2"/>
+
+  <!-- Burger -->
+  <!-- Top Bun -->
+  <path d="M62 102 C62 88 118 88 118 102 Z" fill="#F4A226" stroke="#14213D" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="78" cy="95" r="1.4" fill="#FFF9F2"/>
+  <circle cx="90" cy="93" r="1.4" fill="#FFF9F2"/>
+  <circle cx="102" cy="95" r="1.4" fill="#FFF9F2"/>
+  <!-- Lettuce -->
+  <path d="M60 103 Q70 108 80 103 T100 103 T120 103" stroke="#159B75" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Patty + Cheese -->
+  <rect x="62" y="106" width="56" height="8" rx="3" fill="#6B3410" stroke="#14213D" stroke-width="2.5"/>
+  <polygon points="80,106 90,114 100,106" fill="#FACC15"/>
+  <!-- Bottom Bun -->
+  <path d="M64 114 L116 114 C116 123 64 123 64 114 Z" fill="#F4A226" stroke="#14213D" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- Hands -->
+  <circle cx="60" cy="108" r="8.5" fill="#FFFFFF" stroke="#14213D" stroke-width="3"/>
+  <circle cx="120" cy="108" r="8.5" fill="#FFFFFF" stroke="#14213D" stroke-width="3"/>
+
+  <!-- Wordmark: Bite Buddy -->
+  <text x="155" y="64" font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-weight="900" font-size="44" fill="#14213D" letter-spacing="-1">Bite</text>
+  <text x="155" y="106" font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-weight="900" font-size="44" fill="#FC8019" letter-spacing="-1">Buddy</text>
+
+  <!-- Accent Sparks Right -->
+  <path d="M268 42 L283 34 M273 54 L288 52" stroke="#FC8019" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- By Swiggy -->
+  <text x="158" y="131" font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-weight="700" font-size="16" fill="#14213D">By</text>
+  <path d="M193 114 C187 114 183 118.5 183 124 C183 130 193 138 193 138 C193 138 203 130 203 124 C203 118.5 199 114 193 114 Z" fill="#FC8019"/>
+  <path d="M190 122 L196 122 L192 126 L196 126 L191 131" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="210" y="131" font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="16" fill="#FC8019" letter-spacing="2.5">SWIGGY</text>
+</svg>
