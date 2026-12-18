@@ -93,18 +93,12 @@ const DEFAULT_STATE = {
   matching: { loading: false, candidates: [], index: 0 },
   confirmedMatch: null,
   activeChatBiteId: null,
-  bites: [
-    { id: 'bite_1', food: 'PIZZA', time: '5:00 PM Today', locId: 'loc_nescafe', note: 'Splitting a medium thin-crust after DBMS lecture.', status: 'UPCOMING', buddyId: 'stu_diya' },
-    { id: 'bite_2', food: 'MOMOS', time: 'Yesterday, 5:15 PM', locId: 'loc_canteen', note: 'Kurkure momos and mint chutney at Central Canteen.', status: 'COMPLETED', buddyId: 'stu_aarav', rating: 5, review: 'Great conversation about hackathons and awesome momos.' },
-    { id: 'bite_3', food: 'SOUTH_INDIAN', time: 'Mon, 1:15 PM', locId: 'loc_maingate', note: 'Quick Mysore masala dosa lunch break.', status: 'COMPLETED', buddyId: 'stu_rohan', rating: 5, review: 'Easygoing lunch meetup, right on time.' }
-  ],
-  chats: {
-    bite_1: [
-      { id: 's1', sys: true, text: 'Safety Reminder: Meet only at PIET approved public spots. Personal phone numbers and hostel details are never exposed.', time: '4:02 PM' },
-      { id: 'm1', me: false, text: 'Hey! Excited for pizza at 5:00 PM near Nescafe Kiosk Courtyard.', time: '4:03 PM' },
-      { id: 'm2', me: true, text: 'Same here. My lab wraps up at 4:50, I will head straight there.', time: '4:05 PM' }
-    ]
-  }
+  bites: [],
+  joinRequests: [],
+  chats: {},
+  notifications: [],
+  metrics: { verifiedStudents: 240, activeCravings: 1, meetupsToday: 3 },
+  typingByBite: {}
 };
 
 let state = loadState();
@@ -116,8 +110,11 @@ async function syncFromBackend() {
     if (!res.ok) return;
     const data = await res.json();
     state.bites = data.bites || [];
+    state.joinRequests = data.joinRequests || [];
     state.chats = data.chats || {};
     state.notifications = data.notifications || [];
+    state.blockedIds = data.blockedIds || [];
+    if (data.metrics) state.metrics = data.metrics;
     render();
   } catch (_) {}
 }
@@ -153,6 +150,20 @@ function connectRealtime() {
 
   sseSource.addEventListener('state_sync', () => {
     syncFromBackend();
+  });
+
+  sseSource.addEventListener('typing', (ev) => {
+    try {
+      const { biteId, senderId, firstName } = JSON.parse(ev.data);
+      if (senderId === state.activeDemoId) return;
+      state.typingByBite[biteId] = firstName;
+      if (state.route === 'chat' && state.activeChatBiteId === biteId) render();
+      clearTimeout(window._typingClear);
+      window._typingClear = setTimeout(() => {
+        delete state.typingByBite[biteId];
+        if (state.route === 'chat' && state.activeChatBiteId === biteId) render();
+      }, 2200);
+    } catch (_) {}
   });
 }
 
@@ -249,11 +260,31 @@ async function quickInvite(stuId) {
     })
   });
   const data = await res.json();
-  state.bites.unshift(data.bite);
-  state.chats[data.bite.id] = data.chat;
-  state.confirmedMatch = { biteId: data.bite.id, buddyId: stu.id };
+  await syncFromBackend();
+  state.confirmedMatch = { biteId: data.biteId, buddyId: stu.id };
   saveState();
   navTo('match_confirmation');
+}
+
+async function requestToJoinBite(biteId) {
+  const res = await fetch(`/api/bites/${encodeURIComponent(biteId)}/request`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requesterId: state.activeDemoId })
+  });
+  const data = await res.json();
+  toast(data.alreadyRequested ? 'Already requested! Waiting for reply.' : 'Join request sent! Buddy notified.');
+  await syncFromBackend();
+}
+
+async function respondJoinRequest(reqId, action) {
+  await fetch(`/api/requests/${encodeURIComponent(reqId)}/respond`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action })
+  });
+  toast(action === 'accept' ? 'Match confirmed! Chat unlocked.' : 'Request declined.');
+  await syncFromBackend();
 }
 
 function render() {
@@ -455,7 +486,12 @@ function nextOnboarding() {
 
 function renderHome() {
   const buddies = STUDENTS.filter(s => s.id !== state.activeDemoId && !state.blockedIds.includes(s.id));
-  const upcoming = state.bites.filter(b => b.status === 'UPCOMING');
+  const upcoming = state.bites.filter(b => b.status === 'UPCOMING' && (b.creatorId === state.activeDemoId || b.buddyId === state.activeDemoId));
+  const liveOpenBites = state.bites.filter(b => b.status === 'ACTIVE' && b.creatorId !== state.activeDemoId && !state.blockedIds.includes(b.creatorId));
+  const incomingReqs = (state.joinRequests || []).filter(jr => {
+    const b = state.bites.find(x => x.id === jr.biteId);
+    return b && b.creatorId === state.activeDemoId;
+  });
   const unreadCount = (state.notifications || []).filter(n => !n.read).length;
   const notifOff = 'Notification' in window && Notification.permission !== 'granted';
   return `<div class="screen">
@@ -474,6 +510,43 @@ function renderHome() {
     ${notifOff ? `<div class="card row-between" style="background:var(--orange-soft);border-color:rgba(252,128,25,0.3);padding:10px 14px">
       <span style="font-size:12.5px;font-weight:600">Enable live match & chat notifications</span>
       <button class="btn btn-primary btn-sm" onclick="requestNotifPermission()">Enable</button>
+    </div>` : ''}
+
+    <div class="row-between" style="gap:8px">
+      <div class="card" style="flex:1;padding:10px 12px;text-align:center"><div class="h3" style="color:var(--orange)">${state.metrics.verifiedStudents}+</div><div class="muted" style="font-size:11px">PIET Verified</div></div>
+      <div class="card" style="flex:1;padding:10px 12px;text-align:center"><div class="h3" style="color:var(--green)">${state.metrics.activeCravings}</div><div class="muted" style="font-size:11px">Live Cravings</div></div>
+      <div class="card" style="flex:1;padding:10px 12px;text-align:center"><div class="h3">${state.metrics.meetupsToday}</div><div class="muted" style="font-size:11px">Meetups</div></div>
+    </div>
+
+    ${incomingReqs.length > 0 ? `<div class="col-gap">
+      <div class="eyebrow" style="color:var(--green)">INCOMING JOIN REQUESTS</div>
+      ${incomingReqs.map(jr => {
+        const reqStu = stuById(jr.requesterId);
+        const bite = state.bites.find(x => x.id === jr.biteId);
+        const food = catById(bite.food);
+        return `<div class="card col-gap" style="border-color:var(--green);background:var(--green-soft)">
+          <div class="row-between"><div><div class="h3">${reqStu ? reqStu.firstName : 'Student'} wants to join your ${food.name}</div><div class="muted">${reqStu ? reqStu.branch + ' · ' + reqStu.year : ''} · ${bite.time}</div></div></div>
+          <div class="row-gap"><button class="btn btn-green btn-sm" style="flex:1" onclick="respondJoinRequest('${jr.id}','accept')">Accept & Chat</button><button class="btn btn-outline btn-sm" style="flex:1" onclick="respondJoinRequest('${jr.id}','decline')">Decline</button></div>
+        </div>`;
+      }).join('')}
+    </div>` : ''}
+
+    ${liveOpenBites.length > 0 ? `<div class="col-gap">
+      <div class="eyebrow">LIVE CAMPUS BOARD</div>
+      <div class="h2">Open Cravings Near You</div>
+      ${liveOpenBites.map(b => {
+        const c = catById(b.food);
+        const s = stuById(b.creatorId);
+        const l = locById(b.locId);
+        const already = (state.joinRequests || []).some(jr => jr.biteId === b.id && jr.requesterId === state.activeDemoId);
+        return `<div class="card row-between">
+          <div class="row-gap" style="gap:12px">
+            <img src="${c.img}" style="width:48px;height:48px;border-radius:12px;object-fit:cover" />
+            <div><div class="h3">${s ? s.firstName : 'Student'} · ${c.name}</div><div class="muted">${b.time} · ${l.name}</div></div>
+          </div>
+          <button class="btn ${already?'btn-outline':'btn-primary'} btn-sm" onclick="requestToJoinBite('${b.id}')">${already?'Requested':'Join Bite'}</button>
+        </div>`;
+      }).join('')}
     </div>` : ''}
 
     <div>
@@ -741,9 +814,8 @@ async function acceptCandidate() {
     })
   });
   const data = await res.json();
-  state.bites.unshift(data.bite);
-  state.chats[data.bite.id] = data.chat;
-  state.confirmedMatch = { biteId: data.bite.id, buddyId: cand.id };
+  await syncFromBackend();
+  state.confirmedMatch = { biteId: data.biteId, buddyId: cand.id };
   saveState();
   navTo('match_confirmation');
 }
@@ -751,7 +823,7 @@ async function acceptCandidate() {
 async function postToBoard() {
   const d = state.draft;
   const loc = locById(d.locId);
-  const res = await fetch('/api/bites', {
+  await fetch('/api/bites', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -765,9 +837,7 @@ async function postToBoard() {
       buddyId: null
     })
   });
-  const data = await res.json();
-  state.bites.unshift(data.bite);
-  saveState();
+  await syncFromBackend();
   toast('Posted to PIET campus board & notified students!');
   navTo('my_bites');
 }
@@ -803,10 +873,13 @@ function openChat(biteId) {
 function renderChat() {
   const bite = state.bites.find(b => b.id === state.activeChatBiteId);
   if (!bite) return `<div class="screen"><div class="muted">Chat not found.</div></div>`;
-  const stu = stuById(bite.buddyId);
+  const otherId = bite.creatorId === state.activeDemoId ? bite.buddyId : bite.creatorId;
+  const stu = stuById(otherId || bite.buddyId);
   const food = catById(bite.food);
   const loc = locById(bite.locId);
   const msgs = state.chats[bite.id] || [];
+  const checkedIn = (bite.checkedInIds || []).includes(state.activeDemoId);
+  const typingName = state.typingByBite[bite.id];
 
   return `<div class="screen-no-pad">
     <div style="background:var(--white);border-bottom:1px solid var(--border);padding:10px 14px">
@@ -814,9 +887,12 @@ function renderChat() {
         <div class="row-gap">
           <button class="icon-btn" style="background:none;color:var(--navy)" onclick="navTo('my_bites')">${SVG.back}</button>
           ${stu ? avatarHtml(stu) : ''}
-          <div><div class="h3">${stu ? stu.firstName : 'Campus Buddy'}</div><div class="muted" style="color:var(--green);font-size:11px">Temporary Meetup Chat · Auto-expires</div></div>
+          <div><div class="h3">${stu ? stu.firstName : 'Campus Buddy'}</div><div class="muted" style="color:var(--green);font-size:11px">${typingName ? typingName + ' is typing...' : 'Temporary Meetup Chat · Auto-expires'}</div></div>
         </div>
-        <button class="icon-btn" onclick="openSafetyModal('${stu ? stu.id : ''}')">${SVG.shield}</button>
+        <div class="row-gap">
+          <button class="btn btn-sm ${checkedIn ? 'btn-green' : 'btn-outline-green'}" onclick="checkInBite('${bite.id}')">${checkedIn ? 'Checked In' : "I'm Here"}</button>
+          <button class="icon-btn" onclick="openSafetyModal('${stu ? stu.id : ''}')">${SVG.shield}</button>
+        </div>
       </div>
       <div class="row-between" style="background:var(--orange-soft);border-radius:10px;padding:7px 12px;margin-top:8px;font-size:12px;font-weight:700">
         <span class="row-gap">${SVG.food(food.color)} ${food.name}</span>
@@ -836,10 +912,31 @@ function renderChat() {
     <div class="h-scroll" style="padding:6px 14px">${STARTERS.map(st => `<button class="chip" style="font-size:12px;padding:6px 11px" onclick="sendMsg('${st.replace(/'/g, "\\'")}')">${st}</button>`).join('')}</div>
 
     <div class="row-gap" style="background:var(--white);border-top:1px solid var(--border);padding:10px 12px">
-      <input class="input" id="chat-in" placeholder="Message ${stu ? stu.firstName : 'buddy'}..." onkeydown="if(event.key==='Enter')sendInputMsg()" />
+      <input class="input" id="chat-in" placeholder="Message ${stu ? stu.firstName : 'buddy'}..." oninput="notifyTyping('${bite.id}')" onkeydown="if(event.key==='Enter')sendInputMsg()" />
       <button class="icon-btn" style="background:var(--orange);color:var(--white);width:44px;height:44px" onclick="sendInputMsg()">${SVG.send}</button>
     </div>
   </div>`;
+}
+
+function notifyTyping(biteId) {
+  const now = Date.now();
+  if (window._lastTypingSent && now - window._lastTypingSent < 1400) return;
+  window._lastTypingSent = now;
+  fetch(`/api/chats/${encodeURIComponent(biteId)}/typing`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ senderId: state.activeDemoId, firstName: state.user.firstName })
+  }).catch(() => {});
+}
+
+async function checkInBite(biteId) {
+  await fetch(`/api/bites/${encodeURIComponent(biteId)}/checkin`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: state.activeDemoId })
+  });
+  toast('Checked in! Your buddy has been notified.');
+  await syncFromBackend();
 }
 
 function sendInputMsg() {
@@ -972,11 +1069,14 @@ function renderSafety() {
   </div>`;
 }
 
-function unblock(id) {
-  state.blockedIds = state.blockedIds.filter(x => x !== id);
-  saveState();
+async function unblock(id) {
+  await fetch('/api/safety/unblock', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ blockerId: state.activeDemoId, blockedId: id })
+  }).catch(() => {});
+  await syncFromBackend();
   toast('User unblocked.');
-  render();
 }
 
 function openSafetyModal(stuId) {
@@ -993,9 +1093,13 @@ function openSafetyModal(stuId) {
   root.classList.remove('hidden');
 }
 
-function blockUser(id, name, isReport) {
-  if (!state.blockedIds.includes(id)) state.blockedIds.push(id);
-  saveState();
+async function blockUser(id, name, isReport) {
+  await fetch('/api/safety/block', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ blockerId: state.activeDemoId, blockedId: id, reason: isReport ? 'Reported by user' : null })
+  }).catch(() => {});
+  await syncFromBackend();
   closeModal();
   toast(isReport ? `Reported ${name}. Campus safety team notified.` : `${name} blocked from your campus feed.`);
   if (state.route === 'chat') navTo('my_bites'); else render();
@@ -1073,11 +1177,23 @@ function openEditProfileModal() {
   root.classList.remove('hidden');
 }
 
-function saveProfileEdit() {
+async function saveProfileEdit() {
   state.user.firstName = document.getElementById('ep-name')?.value.trim() || state.user.firstName;
   state.user.branch = document.getElementById('ep-branch')?.value.trim() || state.user.branch;
   state.user.year = document.getElementById('ep-year')?.value.trim() || state.user.year;
   state.user.bio = document.getElementById('ep-bio')?.value.trim() || state.user.bio;
+  await fetch('/api/profile', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      id: state.activeDemoId,
+      firstName: state.user.firstName,
+      branch: state.user.branch,
+      year: state.user.year,
+      bio: state.user.bio,
+      foods: state.user.foods
+    })
+  }).catch(() => {});
   saveState();
   closeModal();
   toast('Profile updated!');

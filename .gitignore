@@ -6,4 +6,5 @@ build/
 *.iml
 *.apk
 pwa/db.json
+pwa/bitebuddy.sqlite*
 .DS_Store
