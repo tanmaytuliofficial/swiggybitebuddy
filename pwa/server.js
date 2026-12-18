@@ -303,6 +303,7 @@ const server = http.createServer(async (req, res) => {
     const biteId = reqJoinMatch[1];
     const body = await readBody(req);
     const requesterId = body.requesterId;
+    if (!requesterId) return sendJson(res, 400, { error: 'Missing requesterId' });
     const bite = db.prepare('SELECT * FROM bites WHERE id = ?').get(biteId);
     if (!bite || bite.status !== 'ACTIVE') return sendJson(res, 400, { error: 'Bite not open' });
     const existing = db.prepare('SELECT id FROM join_requests WHERE bite_id = ? AND requester_id = ? AND status = ?').get(biteId, requesterId, 'PENDING');
