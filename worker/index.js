@@ -135,8 +135,7 @@ export class BiteBuddyRoom extends DurableObject {
 
       if (buddy) {
         db.chats[biteId] = [
-          { id: 'sys_' + biteId, sys: true, text: `Safety Reminder: Meet only at ${body.locName || 'approved PIET spot'}. Personal contact details are never exposed.`, time: 'Now' },
-          { id: 'hi_' + biteId, senderId: buddy.id, text: `Hey ${creator?.firstName || ''}! Down for ${body.foodName || newBite.food} at ${body.locName || 'campus'}.`, time: 'Now' }
+          { id: 'sys_' + biteId, sys: true, text: `Safety Reminder: Meet only at ${body.locName || 'approved PIET spot'}. Personal contact details are never exposed.`, time: 'Now' }
         ];
         await this.saveDb(db);
         await this.addNotification(db, buddy.id, `New Bite Invite from ${creator?.firstName || 'Student'}`, `${creator?.firstName || 'A student'} wants ${body.foodName || newBite.food} (${newBite.time}) at ${body.locName || 'PIET'}.`, biteId);
@@ -178,27 +177,6 @@ export class BiteBuddyRoom extends DurableObject {
       this.pushEvent(null, 'chat_message', { biteId, msg });
       if (recipientId) {
         await this.addNotification(db, recipientId, `Message from ${sender?.firstName || 'Buddy'}`, text, biteId);
-      }
-
-      const recipientOnline = recipientId && Array.from(this.clients).some((c) => c.userId === recipientId);
-      if (recipientId && !recipientOnline) {
-        const lower = text.toLowerCase();
-        const replyText = lower.includes('late')
-          ? 'No worries! I will grab a spot near the entrance.'
-          : lower.includes('table')
-          ? 'Yes, grabbing a table in the shaded seating area right now.'
-          : 'Sounds good! Heading to the meetup spot now.';
-        const replyMsg = {
-          id: 'r_' + (Date.now() + 1),
-          senderId: recipientId,
-          text: replyText,
-          time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
-        };
-        db.chats[biteId].push(replyMsg);
-        await this.saveDb(db);
-        const buddy = db.students.find((s) => s.id === recipientId);
-        this.pushEvent(null, 'chat_message', { biteId, msg: replyMsg });
-        await this.addNotification(db, senderId, `${buddy?.firstName || 'Buddy'} replied`, replyText, biteId);
       }
 
       return Response.json({ msg }, { status: 201 });

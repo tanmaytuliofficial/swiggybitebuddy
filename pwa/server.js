@@ -158,8 +158,7 @@ const server = http.createServer(async (req, res) => {
 
     if (buddy) {
       db.chats[biteId] = [
-        { id: 'sys_' + biteId, sys: true, text: `Safety Reminder: Meet only at ${body.locName || 'approved PIET spot'}. Personal contact details are never exposed.`, time: 'Now' },
-        { id: 'hi_' + biteId, senderId: buddy.id, text: `Hey ${creator?.firstName || ''}! Down for ${body.foodName || newBite.food} at ${body.locName || 'campus'}.`, time: 'Now' }
+        { id: 'sys_' + biteId, sys: true, text: `Safety Reminder: Meet only at ${body.locName || 'approved PIET spot'}. Personal contact details are never exposed.`, time: 'Now' }
       ];
       saveDb(db);
       addNotification(
@@ -218,30 +217,6 @@ const server = http.createServer(async (req, res) => {
     pushEvent(null, 'chat_message', { biteId, msg });
     if (recipientId) {
       addNotification(recipientId, `Message from ${sender?.firstName || 'Buddy'}`, text, biteId);
-    }
-
-    // If recipient is not actively connected in another tab, simulate a smart demo reply
-    const recipientOnline = recipientId && Array.from(clients).some((c) => c.userId === recipientId);
-    if (recipientId && !recipientOnline) {
-      setTimeout(() => {
-        const lower = text.toLowerCase();
-        const replyText = lower.includes('late')
-          ? 'No worries! I will grab a spot near the entrance.'
-          : lower.includes('table')
-          ? 'Yes, grabbing a table in the shaded seating area right now.'
-          : 'Sounds good! Heading to the meetup spot now.';
-        const replyMsg = {
-          id: 'r_' + Date.now(),
-          senderId: recipientId,
-          text: replyText,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        };
-        db.chats[biteId].push(replyMsg);
-        saveDb(db);
-        const buddy = db.students.find((s) => s.id === recipientId);
-        pushEvent(null, 'chat_message', { biteId, msg: replyMsg });
-        addNotification(senderId, `${buddy?.firstName || 'Buddy'} replied`, replyText, biteId);
-      }, 900);
     }
 
     return sendJson(res, 201, { msg });
