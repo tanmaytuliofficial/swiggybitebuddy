@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bite-buddy-v10';
+const CACHE_NAME = 'bite-buddy-v11';
 const ASSETS = [
   './',
   './index.html',
